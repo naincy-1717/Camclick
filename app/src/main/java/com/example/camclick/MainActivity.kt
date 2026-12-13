@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
                 val context = LocalContext.current
 
                 val cameraPermissionLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.RequestPermission()
+                    contract = ActivityResultContracts.RequestPermission(),
                 ) { isGranted ->
                     if (isGranted) {
                         currentScreen = "camera"
@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
                             onOpenCameraClick = {
                                 val hasPermission = ContextCompat.checkSelfPermission(
                                     context,
-                                    Manifest.permission.CAMERA
+                                    Manifest.permission.CAMERA,
                                 ) == PackageManager.PERMISSION_GRANTED
 
                                 if (hasPermission) {
@@ -70,24 +70,25 @@ class MainActivity : ComponentActivity() {
                             onSavedPhotosClick = {
                                 currentScreen = "gallery"
                             },
-                            modifier = Modifier.padding(innerPadding)
+                            modifier = Modifier.padding(innerPadding),
                         )
                         "camera" -> CameraScreen(
                             onBackClick = { currentScreen = "landing" },
-                            onGalleryClick = { currentScreen = "gallery" }
-                        )
+                        ) {
+                            currentScreen = "gallery"
+                        }
                         "gallery" -> GalleryScreen(
                             onBackClick = { currentScreen = "landing" },
-                            onEditImageClick = { uri ->
-                                selectedImageUriForEditing = uri
-                                currentScreen = "edit"
-                            }
-                        )
+                        ) { uri ->
+                            selectedImageUriForEditing = uri
+                            currentScreen = "edit"
+                        }
                         "edit" -> selectedImageUriForEditing?.let { uri ->
                             EditImageScreen(
                                 imageUri = uri,
-                                onBackClick = { currentScreen = "gallery" }
-                            )
+                            ) {
+                                currentScreen = "gallery"
+                            }
                         }
                     }
                 }
@@ -100,7 +101,7 @@ class MainActivity : ComponentActivity() {
 fun LandingScreen(
     onOpenCameraClick: () -> Unit,
     onSavedPhotosClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val pastelPink = Color(0xFFFFB6C1) // Soft Pastel Pink
     val cardTextColor = Color(0xFFC71585) // Deep rose text for clear contrast
@@ -113,10 +114,10 @@ fun LandingScreen(
                     colors = listOf(
                         Color(0xFFFFF0F5), // Soft pastel blush
                         Color(0xFFFFE4E1), // Soft rose pink
-                        Color(0xFFFFF8DC)  // Soft warm cream
-                    )
-                )
-            )
+                        Color(0xFFFFF8DC), // Soft warm cream
+                    ),
+                ),
+            ),
     ) {
         // Glitter / Sparkle Overlay
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -130,23 +131,23 @@ fun LandingScreen(
                 Offset(size.width * 0.40f, size.height * 0.88f),
                 Offset(size.width * 0.65f, size.height * 0.08f),
                 Offset(size.width * 0.50f, size.height * 0.22f),
-                Offset(size.width * 0.30f, size.height * 0.80f)
+                Offset(size.width * 0.30f, size.height * 0.80f),
             )
 
             sparkles.forEachIndexed { i, offset ->
-                val radius = if (i % 2 == 0) 5f else 8f
+                val radius = if ((i % 2) == 0) 5f else 8f
 
                 // Outer glow
                 drawCircle(
                     color = Color(0xFFFFD700).copy(alpha = 0.6f),
                     radius = radius * 1.8f,
-                    center = offset
+                    center = offset,
                 )
                 // Center core
                 drawCircle(
                     color = Color.White,
                     radius = radius * 0.9f,
-                    center = offset
+                    center = offset,
                 )
                 // Star sparkle lines
                 val arm = radius * 2.8f
@@ -154,13 +155,13 @@ fun LandingScreen(
                     color = Color.White.copy(alpha = 0.9f),
                     start = Offset(offset.x - arm, offset.y),
                     end = Offset(offset.x + arm, offset.y),
-                    strokeWidth = 2f
+                    strokeWidth = 2f,
                 )
                 drawLine(
                     color = Color.White.copy(alpha = 0.9f),
                     start = Offset(offset.x, offset.y - arm),
                     end = Offset(offset.x, offset.y + arm),
-                    strokeWidth = 2f
+                    strokeWidth = 2f,
                 )
             }
         }
@@ -171,14 +172,14 @@ fun LandingScreen(
                 .fillMaxSize()
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.Center,
         ) {
             // Header Text
             Text(
                 text = "Hello user :)",
                 color = Color(0xFFC71585),
                 fontSize = 32.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.ExtraBold,
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -187,7 +188,7 @@ fun LandingScreen(
                 text = "what u wanna choose today ?",
                 color = Color(0xFF4A4A4A),
                 fontSize = 20.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
             )
 
             Spacer(modifier = Modifier.height(44.dp))
@@ -201,17 +202,17 @@ fun LandingScreen(
                 shape = RoundedCornerShape(24.dp),
                 border = BorderStroke(3.dp, Color.White),
                 colors = CardDefaults.cardColors(containerColor = pastelPink),
-                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = "Open Camera",
                         color = cardTextColor,
                         fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
                 }
             }
@@ -227,17 +228,17 @@ fun LandingScreen(
                 shape = RoundedCornerShape(24.dp),
                 border = BorderStroke(3.dp, Color.White),
                 colors = CardDefaults.cardColors(containerColor = pastelPink),
-                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         text = "Saved Photos",
                         color = cardTextColor,
                         fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
                 }
             }

@@ -2,10 +2,12 @@ package com.example.camclick
 
 import android.content.ContentUris
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.util.Size
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -38,7 +40,7 @@ import androidx.compose.ui.window.DialogProperties
 @Composable
 fun GalleryScreen(
     onBackClick: () -> Unit,
-    onEditImageClick: (Uri) -> Unit
+    onEditImageClick: (Uri) -> Unit,
 ) {
     val context = LocalContext.current
     var imageUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
@@ -52,14 +54,14 @@ fun GalleryScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFF121212))
-            .padding(top = 40.dp, start = 16.dp, end = 16.dp)
+            .padding(top = 40.dp, start = 16.dp, end = 16.dp),
     ) {
         // Top Header Bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Button(onClick = onBackClick) {
                 Text("Back")
@@ -68,7 +70,7 @@ fun GalleryScreen(
             Text(
                 text = "Saved Photos",
                 color = Color.White,
-                fontSize = 22.sp
+                fontSize = 22.sp,
             )
         }
 
@@ -76,7 +78,7 @@ fun GalleryScreen(
         if (imageUris.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Text("No saved photos found", color = Color.Gray, fontSize = 16.sp)
             }
@@ -85,14 +87,15 @@ fun GalleryScreen(
                 columns = GridCells.Fixed(3),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
             ) {
                 itemsIndexed(imageUris) { index, uri ->
                     GalleryImageItem(
                         context = context,
                         uri = uri,
-                        onClick = { initialSelectedIndex = index }
-                    )
+                    ) {
+                        initialSelectedIndex = index
+                    }
                 }
             }
         }
@@ -102,22 +105,21 @@ fun GalleryScreen(
     initialSelectedIndex?.let { startIndex ->
         Dialog(
             onDismissRequest = { initialSelectedIndex = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
+            properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
             val pagerState = rememberPagerState(
                 initialPage = startIndex,
-                pageCount = { imageUris.size }
-            )
+            ) { imageUris.size }
 
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black)
+                    .background(Color.Black),
             ) {
                 // Horizontal Left-Right Swipeable Slider Pager
                 HorizontalPager(
                     state = pagerState,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
                 ) { pageIndex ->
                     val uri = imageUris[pageIndex]
                     val fullBitmap = remember(uri) {
@@ -129,21 +131,21 @@ fun GalleryScreen(
                                 @Suppress("DEPRECATION")
                                 MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
                             }
-                        } catch (e: Exception) {
+                        } catch (_: Exception) {
                             null
                         }
                     }
 
                     Box(
                         modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.Center,
                     ) {
                         fullBitmap?.let { bmp ->
                             Image(
                                 bitmap = bmp.asImageBitmap(),
                                 contentDescription = "Full Photo View",
                                 modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Fit
+                                contentScale = ContentScale.Fit,
                             )
                         }
                     }
@@ -156,7 +158,7 @@ fun GalleryScreen(
                         .padding(top = 40.dp, start = 16.dp, end = 16.dp)
                         .align(Alignment.TopStart),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Button(onClick = { initialSelectedIndex = null }) {
                         Text("Close")
@@ -166,7 +168,7 @@ fun GalleryScreen(
                         text = "${pagerState.currentPage + 1} / ${imageUris.size}",
                         color = Color.White,
                         fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
 
                     Button(
@@ -175,7 +177,7 @@ fun GalleryScreen(
                             initialSelectedIndex = null
                             onEditImageClick(currentUri)
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF1493))
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF1493)),
                     ) {
                         Text("Edit & Details", color = Color.White)
                     }
@@ -190,13 +192,13 @@ fun GalleryImageItem(context: Context, uri: Uri, onClick: () -> Unit) {
     val bitmap = remember(uri) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                context.contentResolver.loadThumbnail(uri, android.util.Size(250, 250), null)
+                context.contentResolver.loadThumbnail(uri, Size(250, 250), null)
             } else {
                 @Suppress("DEPRECATION")
                 val fullBmp = MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
-                android.graphics.Bitmap.createScaledBitmap(fullBmp, 250, 250, true)
+                Bitmap.createScaledBitmap(fullBmp, 250, 250, true)
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
@@ -206,14 +208,14 @@ fun GalleryImageItem(context: Context, uri: Uri, onClick: () -> Unit) {
             .aspectRatio(1f)
             .clip(RoundedCornerShape(8.dp))
             .background(Color.DarkGray)
-            .clickable { onClick() }
+            .clickable { onClick() },
     ) {
         bitmap?.let {
             Image(
                 bitmap = it.asImageBitmap(),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
+                contentScale = ContentScale.Crop,
             )
         }
     }
@@ -239,7 +241,7 @@ private fun fetchAllImageUris(context: Context): List<Uri> {
         projection,
         selection,
         selectionArgs,
-        sortOrder
+        sortOrder,
     )?.use { cursor ->
         val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
         while (cursor.moveToNext()) {

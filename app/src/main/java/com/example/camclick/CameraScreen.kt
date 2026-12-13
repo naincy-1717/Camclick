@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.location.Location
@@ -65,29 +66,31 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 // Enum Definitions
 enum class SaveLocationType {
     PUBLIC_CAMCRAFT,
     PRIVATE_INTERNAL,
-    CUSTOM_SAF
+    CUSTOM_SAF,
 }
 
 enum class ImageFormatType {
     JPEG,
-    PNG
+    PNG,
 }
 
 enum class ResolutionType {
     HIGH,
     MEDIUM,
-    LOW
+    LOW,
 }
 
 @Composable
 fun CameraScreen(
     onBackClick: () -> Unit,
-    onGalleryClick: () -> Unit
+    onGalleryClick: () -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -125,12 +128,12 @@ fun CameraScreen(
 
     // SAF Folder Picker Launcher
     val safFolderPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree()
+        contract = ActivityResultContracts.OpenDocumentTree(),
     ) { uri ->
         if (uri != null) {
             context.contentResolver.takePersistableUriPermission(
                 uri,
-                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
             )
             customSafUri = uri
             saveLocationType = SaveLocationType.CUSTOM_SAF
@@ -140,7 +143,7 @@ fun CameraScreen(
 
     // GPS Location Permission Launcher
     val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions()
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
     ) { permissions ->
         val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
                 permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
@@ -170,7 +173,7 @@ fun CameraScreen(
 
         val resSelector = ResolutionSelector.Builder()
             .setResolutionStrategy(
-                ResolutionStrategy(targetSize, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)
+                ResolutionStrategy(targetSize, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER),
             )
             .build()
 
@@ -194,7 +197,7 @@ fun CameraScreen(
 
             if (cameraProvider.hasCamera(cameraSelector)) {
                 val preview = Preview.Builder().build().also {
-                    it.setSurfaceProvider(currentPreviewView.surfaceProvider)
+                    it.surfaceProvider = currentPreviewView.surfaceProvider
                 }
 
                 try {
@@ -203,7 +206,7 @@ fun CameraScreen(
                         lifecycleOwner,
                         cameraSelector,
                         preview,
-                        imageCapture
+                        imageCapture,
                     )
                 } catch (e: Exception) {
                     e.printStackTrace()
@@ -225,7 +228,7 @@ fun CameraScreen(
         return try {
             locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
                 ?: locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
@@ -254,7 +257,7 @@ fun CameraScreen(
                 val outputOptions = ImageCapture.OutputFileOptions.Builder(
                     context.contentResolver,
                     MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-                    contentValues
+                    contentValues,
                 ).setMetadata(metadata).build()
 
                 imageCapture.takePicture(
@@ -271,7 +274,7 @@ fun CameraScreen(
                         override fun onError(exc: ImageCaptureException) {
                             Toast.makeText(context, "Failed: ${exc.message}", Toast.LENGTH_SHORT).show()
                         }
-                    }
+                    },
                 )
             }
 
@@ -297,7 +300,7 @@ fun CameraScreen(
                         override fun onError(exc: ImageCaptureException) {
                             Toast.makeText(context, "Failed: ${exc.message}", Toast.LENGTH_SHORT).show()
                         }
-                    }
+                    },
                 )
             }
 
@@ -311,20 +314,20 @@ fun CameraScreen(
                 try {
                     val treeDocumentUri = DocumentsContract.buildDocumentUriUsingTree(
                         safUri,
-                        DocumentsContract.getTreeDocumentId(safUri)
+                        DocumentsContract.getTreeDocumentId(safUri),
                     )
                     val docUri = DocumentsContract.createDocument(
                         context.contentResolver,
                         treeDocumentUri,
                         mimeType,
-                        fileName
+                        fileName,
                     )
 
                     if (docUri != null) {
                         val outputOptions = ImageCapture.OutputFileOptions.Builder(
                             context.contentResolver,
                             docUri,
-                            ContentValues()
+                            ContentValues(),
                         ).setMetadata(metadata).build()
 
                         imageCapture.takePicture(
@@ -339,7 +342,7 @@ fun CameraScreen(
                                 override fun onError(exc: ImageCaptureException) {
                                     Toast.makeText(context, "Failed: ${exc.message}", Toast.LENGTH_SHORT).show()
                                 }
-                            }
+                            },
                         )
                     }
                 } catch (e: Exception) {
@@ -358,7 +361,7 @@ fun CameraScreen(
                 isTimerRunning = true
                 for (i in timerSeconds downTo 1) {
                     countdownState = i
-                    delay(1000L)
+                    delay(1.seconds)
                 }
                 countdownState = 0
                 isTimerRunning = false
@@ -369,7 +372,7 @@ fun CameraScreen(
                 val suffix = if (isBurstMode) "_Burst_$shotIndex" else ""
                 executeSingleCapture(suffix)
                 if (isBurstMode && shotIndex < totalShots) {
-                    delay(500L)
+                    delay(500.milliseconds)
                 }
             }
         }
@@ -384,14 +387,14 @@ fun CameraScreen(
                 PreviewView(ctx).apply {
                     layoutParams = ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
+                        ViewGroup.LayoutParams.MATCH_PARENT,
                     )
                     scaleType = PreviewView.ScaleType.FILL_CENTER
                 }.also {
                     previewView = it
                 }
             },
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
         )
 
         // 2. Framing Grid Overlay
@@ -408,7 +411,7 @@ fun CameraScreen(
                 .fillMaxWidth()
                 .padding(top = 40.dp, start = 16.dp, end = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Button(onClick = onBackClick) {
                 Text("Back")
@@ -418,13 +421,13 @@ fun CameraScreen(
                 onClick = { isMenuExpanded = !isMenuExpanded },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (isMenuExpanded) pastelPink else Color.Black.copy(alpha = 0.6f),
-                    contentColor = if (isMenuExpanded) darkRose else Color.White
+                    contentColor = if (isMenuExpanded) darkRose else Color.White,
                 ),
-                border = BorderStroke(1.5.dp, Color.White)
+                border = BorderStroke(1.5.dp, Color.White),
             ) {
                 Text(
                     text = if (isMenuExpanded) "✕ Close Features" else "⚡ Controls Menu",
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
                 )
             }
         }
@@ -436,23 +439,23 @@ fun CameraScreen(
             exit = fadeOut() + shrinkVertically(),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 95.dp, start = 16.dp, end = 16.dp)
+                .padding(top = 95.dp, start = 16.dp, end = 16.dp),
         ) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = panelBgColor,
                 border = BorderStroke(2.dp, pastelPink),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
                         text = "Camera Controls & Add-Ons",
                         color = darkRose,
                         fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -460,7 +463,7 @@ fun CameraScreen(
                     // Row 1: Front/Back & Flash
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                        horizontalArrangement = Arrangement.SpaceEvenly,
                     ) {
                         Button(
                             onClick = {
@@ -469,7 +472,7 @@ fun CameraScreen(
                                 } else {
                                     CameraSelector.LENS_FACING_BACK
                                 }
-                            }
+                            },
                         ) {
                             Text(if (lensFacing == CameraSelector.LENS_FACING_BACK) "📷 Front" else "📷 Back")
                         }
@@ -486,7 +489,7 @@ fun CameraScreen(
                                         else -> ImageCapture.FLASH_MODE_OFF
                                     }
                                 }
-                            }
+                            },
                         ) {
                             val flashText = when (flashMode) {
                                 ImageCapture.FLASH_MODE_ON -> "⚡ Flash: ON"
@@ -502,14 +505,14 @@ fun CameraScreen(
                     // Row 2: Grid & Timer
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                        horizontalArrangement = Arrangement.SpaceEvenly,
                     ) {
                         Button(
                             onClick = { isGridEnabled = !isGridEnabled },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (isGridEnabled) pastelPink else Color.DarkGray,
-                                contentColor = if (isGridEnabled) darkRose else Color.White
-                            )
+                                contentColor = if (isGridEnabled) darkRose else Color.White,
+                            ),
                         ) {
                             Text(if (isGridEnabled) "📐 Grid: ON" else "📐 Grid: OFF")
                         }
@@ -525,8 +528,8 @@ fun CameraScreen(
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (timerSeconds > 0) pastelPink else Color.DarkGray,
-                                contentColor = if (timerSeconds > 0) darkRose else Color.White
-                            )
+                                contentColor = if (timerSeconds > 0) darkRose else Color.White,
+                            ),
                         ) {
                             Text(if (timerSeconds > 0) "⏱️ Timer: ${timerSeconds}s" else "⏱️ Timer: OFF")
                         }
@@ -537,14 +540,14 @@ fun CameraScreen(
                     // Row 3: Burst Mode & GPS Geotagging
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                        horizontalArrangement = Arrangement.SpaceEvenly,
                     ) {
                         Button(
                             onClick = { isBurstMode = !isBurstMode },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (isBurstMode) pastelPink else Color.DarkGray,
-                                contentColor = if (isBurstMode) darkRose else Color.White
-                            )
+                                contentColor = if (isBurstMode) darkRose else Color.White,
+                            ),
                         ) {
                             Text(if (isBurstMode) "💥 Burst (5x): ON" else "💥 Burst: OFF")
                         }
@@ -555,8 +558,8 @@ fun CameraScreen(
                                     locationPermissionLauncher.launch(
                                         arrayOf(
                                             Manifest.permission.ACCESS_FINE_LOCATION,
-                                            Manifest.permission.ACCESS_COARSE_LOCATION
-                                        )
+                                            Manifest.permission.ACCESS_COARSE_LOCATION,
+                                        ),
                                     )
                                 } else {
                                     isGeotagEnabled = false
@@ -565,8 +568,8 @@ fun CameraScreen(
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (isGeotagEnabled) pastelPink else Color.DarkGray,
-                                contentColor = if (isGeotagEnabled) darkRose else Color.White
-                            )
+                                contentColor = if (isGeotagEnabled) darkRose else Color.White,
+                            ),
                         ) {
                             Text(if (isGeotagEnabled) "🌍 GPS: ON" else "🌍 GPS: OFF")
                         }
@@ -577,11 +580,11 @@ fun CameraScreen(
                     // Row 4: Theme Toggle & Advanced Settings
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                        horizontalArrangement = Arrangement.SpaceEvenly,
                     ) {
                         Button(
                             onClick = { isDarkMode = !isDarkMode },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF444444))
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF444444)),
                         ) {
                             Text(if (isDarkMode) "🌙 Dark Mode" else "☀️ Light Mode", color = Color.White)
                         }
@@ -591,7 +594,7 @@ fun CameraScreen(
                                 isMenuExpanded = false
                                 showSettingsDialog = true
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333))
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333)),
                         ) {
                             Text("⚙️ Settings", color = Color.White)
                         }
@@ -605,7 +608,7 @@ fun CameraScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 40.dp, start = 24.dp, end = 24.dp)
+                .padding(bottom = 40.dp, start = 24.dp, end = 24.dp),
         ) {
             Box(
                 modifier = Modifier
@@ -615,19 +618,19 @@ fun CameraScreen(
                     .background(Color.DarkGray)
                     .border(BorderStroke(2.dp, Color.White), RoundedCornerShape(12.dp))
                     .clickable { onGalleryClick() },
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 lastThumbnail?.let { bitmap ->
                     Image(
                         bitmap = bitmap,
                         contentDescription = "Last Image Thumbnail",
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Crop,
                     )
                 } ?: Text(
                     text = "No Pic",
                     color = Color.White,
-                    fontSize = 10.sp
+                    fontSize = 10.sp,
                 )
             }
 
@@ -640,13 +643,13 @@ fun CameraScreen(
                     .background(Color.White)
                     .border(BorderStroke(4.dp, pastelPink), CircleShape)
                     .clickable { onShutterClick() },
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
             ) {
                 Box(
                     modifier = Modifier
                         .size(60.dp)
                         .clip(CircleShape)
-                        .background(pastelPink)
+                        .background(pastelPink),
                 )
             }
         }
@@ -658,18 +661,18 @@ fun CameraScreen(
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = Color(0xFF1E1E1E),
-                modifier = Modifier.fillMaxWidth().padding(16.dp)
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
             ) {
                 Column(
                     modifier = Modifier
                         .padding(20.dp)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(rememberScrollState()),
                 ) {
                     Text(
                         text = "Camera Settings",
                         color = Color.White,
                         fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
 
                     Spacer(modifier = Modifier.height(16.dp))
@@ -679,7 +682,7 @@ fun CameraScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(
                             selected = (saveLocationType == SaveLocationType.PUBLIC_CAMCRAFT),
-                            onClick = { saveLocationType = SaveLocationType.PUBLIC_CAMCRAFT }
+                            onClick = { saveLocationType = SaveLocationType.PUBLIC_CAMCRAFT },
                         )
                         Text("Public (Pictures/CamCraft)", color = Color.White, fontSize = 14.sp)
                     }
@@ -687,7 +690,7 @@ fun CameraScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(
                             selected = (saveLocationType == SaveLocationType.PRIVATE_INTERNAL),
-                            onClick = { saveLocationType = SaveLocationType.PRIVATE_INTERNAL }
+                            onClick = { saveLocationType = SaveLocationType.PRIVATE_INTERNAL },
                         )
                         Text("Private (App Folder)", color = Color.White, fontSize = 14.sp)
                     }
@@ -701,7 +704,7 @@ fun CameraScreen(
                                 } else {
                                     saveLocationType = SaveLocationType.CUSTOM_SAF
                                 }
-                            }
+                            },
                         )
                         Text("Custom Folder (SAF)", color = Color.White, fontSize = 14.sp)
                     }
@@ -709,7 +712,7 @@ fun CameraScreen(
                     if (saveLocationType == SaveLocationType.CUSTOM_SAF || customSafUri != null) {
                         Button(
                             onClick = { safFolderPickerLauncher.launch(null) },
-                            modifier = Modifier.padding(start = 32.dp, top = 4.dp)
+                            modifier = Modifier.padding(start = 32.dp, top = 4.dp),
                         ) {
                             Text(if (customSafUri != null) "Change Folder" else "Pick Folder")
                         }
@@ -723,9 +726,9 @@ fun CameraScreen(
                             onClick = { selectedFormat = ImageFormatType.JPEG },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (selectedFormat == ImageFormatType.JPEG) pastelPink else Color.Gray,
-                                contentColor = if (selectedFormat == ImageFormatType.JPEG) darkRose else Color.White
+                                contentColor = if (selectedFormat == ImageFormatType.JPEG) darkRose else Color.White,
                             ),
-                            modifier = Modifier.padding(end = 8.dp)
+                            modifier = Modifier.padding(end = 8.dp),
                         ) {
                             Text("JPEG")
                         }
@@ -733,8 +736,8 @@ fun CameraScreen(
                             onClick = { selectedFormat = ImageFormatType.PNG },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (selectedFormat == ImageFormatType.PNG) pastelPink else Color.Gray,
-                                contentColor = if (selectedFormat == ImageFormatType.PNG) darkRose else Color.White
-                            )
+                                contentColor = if (selectedFormat == ImageFormatType.PNG) darkRose else Color.White,
+                            ),
                         ) {
                             Text("PNG")
                         }
@@ -748,9 +751,9 @@ fun CameraScreen(
                             onClick = { selectedResolution = ResolutionType.HIGH },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (selectedResolution == ResolutionType.HIGH) pastelPink else Color.Gray,
-                                contentColor = if (selectedResolution == ResolutionType.HIGH) darkRose else Color.White
+                                contentColor = if (selectedResolution == ResolutionType.HIGH) darkRose else Color.White,
                             ),
-                            modifier = Modifier.padding(end = 4.dp)
+                            modifier = Modifier.padding(end = 4.dp),
                         ) {
                             Text("High")
                         }
@@ -758,9 +761,9 @@ fun CameraScreen(
                             onClick = { selectedResolution = ResolutionType.MEDIUM },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (selectedResolution == ResolutionType.MEDIUM) pastelPink else Color.Gray,
-                                contentColor = if (selectedResolution == ResolutionType.MEDIUM) darkRose else Color.White
+                                contentColor = if (selectedResolution == ResolutionType.MEDIUM) darkRose else Color.White,
                             ),
-                            modifier = Modifier.padding(end = 4.dp)
+                            modifier = Modifier.padding(end = 4.dp),
                         ) {
                             Text("Med")
                         }
@@ -768,8 +771,8 @@ fun CameraScreen(
                             onClick = { selectedResolution = ResolutionType.LOW },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (selectedResolution == ResolutionType.LOW) pastelPink else Color.Gray,
-                                contentColor = if (selectedResolution == ResolutionType.LOW) darkRose else Color.White
-                            )
+                                contentColor = if (selectedResolution == ResolutionType.LOW) darkRose else Color.White,
+                            ),
                         ) {
                             Text("Low")
                         }
@@ -779,7 +782,7 @@ fun CameraScreen(
 
                     Button(
                         onClick = { showSettingsDialog = false },
-                        modifier = Modifier.align(Alignment.End)
+                        modifier = Modifier.align(Alignment.End),
                     ) {
                         Text("Done")
                     }
@@ -792,7 +795,7 @@ fun CameraScreen(
 // Rule-of-Thirds Grid Overlay Composable
 @Composable
 fun GridOverlay(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Canvas(modifier = modifier.fillMaxSize()) {
         val width = size.width
@@ -812,13 +815,13 @@ fun GridOverlay(
             color = gridColor,
             start = Offset(firstVertical, 0f),
             end = Offset(firstVertical, height),
-            strokeWidth = strokeWidth
+            strokeWidth = strokeWidth,
         )
         drawLine(
             color = gridColor,
             start = Offset(secondVertical, 0f),
             end = Offset(secondVertical, height),
-            strokeWidth = strokeWidth
+            strokeWidth = strokeWidth,
         )
 
         // Horizontal lines
@@ -826,13 +829,13 @@ fun GridOverlay(
             color = gridColor,
             start = Offset(0f, firstHorizontal),
             end = Offset(width, firstHorizontal),
-            strokeWidth = strokeWidth
+            strokeWidth = strokeWidth,
         )
         drawLine(
             color = gridColor,
             start = Offset(0f, secondHorizontal),
             end = Offset(width, secondHorizontal),
-            strokeWidth = strokeWidth
+            strokeWidth = strokeWidth,
         )
     }
 }
@@ -840,20 +843,20 @@ fun GridOverlay(
 // Visual Countdown Overlay Composable
 @Composable
 fun CountdownOverlay(
-    secondsLeft: Int
+    secondsLeft: Int,
 ) {
     if (secondsLeft > 0) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.3f)),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = "$secondsLeft",
                 color = Color.White,
                 fontSize = 96.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
             )
         }
     }
@@ -878,7 +881,7 @@ private fun fetchLatestImageUri(context: Context): Uri? {
         projection,
         selection,
         selectionArgs,
-        sortOrder
+        sortOrder,
     )?.use { cursor ->
         if (cursor.moveToFirst()) {
             val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
@@ -899,7 +902,7 @@ private fun loadThumbnailFromUri(context: Context, uri: Uri): ImageBitmap? {
             val bitmap = MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
             Bitmap.createScaledBitmap(bitmap, 120, 120, true).asImageBitmap()
         }
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         null
     }
 }

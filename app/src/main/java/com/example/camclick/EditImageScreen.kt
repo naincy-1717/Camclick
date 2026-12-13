@@ -6,7 +6,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
-import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -27,18 +26,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.exifinterface.media.ExifInterface
 
 @Composable
 fun EditImageScreen(
     imageUri: Uri,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
 ) {
     val context = LocalContext.current
 
     var currentBitmap by remember(imageUri) {
         mutableStateOf(loadBitmapFromUri(context, imageUri))
     }
-    var exifInfo by remember(imageUri) {
+    val exifInfo by remember(imageUri) {
         mutableStateOf(readExifData(context, imageUri))
     }
 
@@ -47,7 +47,7 @@ fun EditImageScreen(
             .fillMaxSize()
             .background(Color(0xFF121212))
             .padding(top = 40.dp, start = 16.dp, end = 16.dp, bottom = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Top Action Bar
         Row(
@@ -55,7 +55,7 @@ fun EditImageScreen(
                 .fillMaxWidth()
                 .padding(bottom = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Button(onClick = onBackClick) {
                 Text("Back")
@@ -65,12 +65,12 @@ fun EditImageScreen(
                 text = "Edit & Share",
                 color = Color.White,
                 fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
             )
 
             Button(
                 onClick = { shareImage(context, imageUri) },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF1493))
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF1493)),
             ) {
                 Text("Share", color = Color.White)
             }
@@ -83,14 +83,14 @@ fun EditImageScreen(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
                 .background(Color.Black),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
         ) {
             currentBitmap?.let { bmp ->
                 Image(
                     bitmap = bmp.asImageBitmap(),
                     contentDescription = "Edited Preview",
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
+                    contentScale = ContentScale.Fit,
                 )
             } ?: Text("Failed to load image", color = Color.Red)
         }
@@ -102,14 +102,14 @@ fun EditImageScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 4.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E))
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(
                     text = "EXIF Metadata",
                     color = Color(0xFFFF1493),
                     fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
                 )
                 Text(text = "Date/Time: ${exifInfo.dateTime}", color = Color.White, fontSize = 12.sp)
                 Text(text = "Resolution: ${exifInfo.resolution}", color = Color.White, fontSize = 12.sp)
@@ -122,7 +122,7 @@ fun EditImageScreen(
         // Editing Toolbar Controls
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
+            horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
             // Rotate 90 Degrees
             Button(
@@ -131,7 +131,7 @@ fun EditImageScreen(
                         val matrix = Matrix().apply { postRotate(90f) }
                         currentBitmap = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, matrix, true)
                     }
-                }
+                },
             ) {
                 Text("Rotate 90°")
             }
@@ -145,7 +145,7 @@ fun EditImageScreen(
                         val y = (bmp.height - size) / 2
                         currentBitmap = Bitmap.createBitmap(bmp, x, y, size, size)
                     }
-                }
+                },
             ) {
                 Text("Crop 1:1")
             }
@@ -157,7 +157,7 @@ fun EditImageScreen(
                         saveBitmapToMediaStore(context, bmp)
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF1493))
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF1493)),
             ) {
                 Text("Save Copy", color = Color.White)
             }
@@ -169,7 +169,7 @@ fun EditImageScreen(
 data class ExifData(
     val dateTime: String,
     val resolution: String,
-    val location: String
+    val location: String,
 )
 
 // Helper to extract EXIF data
@@ -187,15 +187,13 @@ private fun readExifData(context: Context, uri: Uri): ExifData {
 
             val width = exif.getAttribute(ExifInterface.TAG_IMAGE_WIDTH)
             val length = exif.getAttribute(ExifInterface.TAG_IMAGE_LENGTH)
-            if (width != null && length != null) resolution = "${width}x${length}"
+            if ((width != null) && (length != null)) resolution = "${width}x$length"
 
-            val latLong = FloatArray(2)
-            if (exif.getLatLong(latLong)) {
-                location = "${latLong[0]}, ${latLong[1]}"
+            exif.latLong?.let {
+                location = "${it[0]}, ${it[1]}"
             }
         }
-    } catch (e: Exception) {
-        e.printStackTrace()
+    } catch (_: Exception) {
     }
 
     return ExifData(dateTime, resolution, location)
@@ -206,7 +204,7 @@ private fun loadBitmapFromUri(context: Context, uri: Uri): Bitmap? {
         context.contentResolver.openInputStream(uri)?.use { inputStream ->
             BitmapFactory.decodeStream(inputStream)
         }
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         null
     }
 }
